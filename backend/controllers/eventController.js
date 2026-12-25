@@ -14,7 +14,7 @@ export const getAllEvents=async(requestAnimationFrame,res)=>{
 };
 export const getEventById=async(req,res)=>{
     try{
-        const event=await Event.findByid(req.params.id);
+        const event=await Event.findById(req.params.id);
 
         if(!event){
             return res.status(404).json({
