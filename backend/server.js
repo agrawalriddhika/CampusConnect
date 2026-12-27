@@ -4,6 +4,7 @@ import dotenv from "dotenv";
 import connectDB from "./config/db.js";
 
 import eventRoutes from "./routes/eventRoutes.js";
+import authRoutes from "./routes/authRoutes.js";
 
 dotenv.config();
 
@@ -12,6 +13,7 @@ const app=express();
 
 app.use(express.json());
 app.use("/api/events",eventRoutes);
+app.use("/api/auth",authRoutes);
 
 const PORT=5000;
 
