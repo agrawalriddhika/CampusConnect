@@ -6,12 +6,14 @@ import {
     updateEvent,
     deleteEvent
 } from "../controllers/eventController.js";
-
+import {protect,
+        adminOnly
+} from "../middleware/authMiddleware.js";
 const router=express.Router();
 
 router.get("/",getAllEvents);
 router.get("/:id",getEventById);
-router.post("/",createEvent);
-router.put("/:id",updateEvent);
-router.delete("/:id",deleteEvent);
+router.post("/",protect,adminOnly,createEvent);
+router.put("/:id",protect,adminOnly,updateEvent);
+router.delete("/:id",protect,adminOnly,deleteEvent);
 export default router;
