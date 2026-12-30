@@ -1,6 +1,8 @@
 import Event from "../models/Event.js";
+import mongoose from "mongoose";
+import Registration from "../models/Registration.js";
 
-export const getAllEvents=async(requestAnimationFrame,res)=>{
+export const getAllEvents=async(req,res)=>{
     try{
         const events=await Event.find();
         res.status(200).json(events);
@@ -14,7 +16,13 @@ export const getAllEvents=async(requestAnimationFrame,res)=>{
 };
 export const getEventById=async(req,res)=>{
     try{
-        const event=await Event.findById(req.params.id);
+       
+        if (!mongoose.isObjectIdOrHexString(req.params.id)) {
+          return res.status(400).json({
+             message: "Invalid event ID"
+          });
+        }
+         const event=await Event.findById(req.params.id);
 
         if(!event){
             return res.status(404).json({
@@ -63,6 +71,11 @@ export const createEvent= async (req,res)=>{
 
 export const updateEvent=async (req,res)=> {
     try{
+        if (!mongoose.isObjectIdOrHexString(req.params.id)) {
+         return res.status(400).json({
+            message: "Invalid event ID"
+         });
+        }
         const updatedEvent=await Event.findByIdAndUpdate(
            req.params.id,
            req.body,
@@ -90,14 +103,34 @@ export const updateEvent=async (req,res)=> {
 
 export const deleteEvent=async (req,res)=>{
     try{
+        if (!mongoose.isObjectIdOrHexString(req.params.id)) {
+          return res.status(400).json({
+             message: "Invalid event ID"
+          });
+        }
+        const event = await Event.findById(req.params.id);
+
+        if (!event) {
+         return res.status(404).json({
+              message: "Event not found"
+          });
+        }
+
+
+        const existingRegistration = await Registration.findOne({
+           event: req.params.id
+        });
+
+        if (existingRegistration) {
+           return res.status(400).json({
+              message: "Cannot delete event because students have already registered for it."
+            });
+        }
+
         const deletedEvent=await Event.findByIdAndDelete(
             req.params.id
         );
-        if(!deletedEvent){
-            return res.status(404).json({
-                message:"Event not found"
-            });
-        }
+    
         res.status(200).json({
             message:"Event deleted successfully",
             event:deletedEvent

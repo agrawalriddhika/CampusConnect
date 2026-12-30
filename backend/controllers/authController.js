@@ -4,14 +4,22 @@ import jwt from "jsonwebtoken";
 
 export const registerUser =async (req,res) =>{
     try{
-        const {name,email,password}=req.body;
+        const {name,password}=req.body;
+        const email = typeof req.body.email === "string"
+          ? req.body.email.trim().toLowerCase()
+          : "";
 
-        if(!name||!email||!password){
+        if( typeof name !== "string" ||
+            !name.trim() ||
+            !email ||
+            typeof password !== "string" ||
+            !password
+           ) {
             return res.status(400).json({
-                message:"Please provide name,email amd password"
+                message: "Please provide valid name, email and password"
             });
         }
-        if(password.length<6){
+        if(typeof password !== "string" || password.trim().length < 6){
             return res.status(400).json({
                 message:"Password must be at least 6 characters long"
             });
@@ -42,21 +50,34 @@ export const registerUser =async (req,res) =>{
         });
 
     }catch(error){
-        res.status(500).json({
-            message:"Error reistering user",
-            error:error.message
-        });
-    }
+          if (error.code === 11000) {
+           return res.status(409).json({
+            message: "User already exists"
+           });
+          }
+
+          return res.status(500).json({
+           message: "Error registering user"
+          });
+        }
 };
 
 export const loginUser= async (req,res) => {
     try{
-        const {email,password}=req.body;
+        const {password}=req.body;
+        const email = typeof req.body.email === "string"
+           ? req.body.email.trim().toLowerCase()
+           : "";
+        if (!email || typeof password !== "string" || !password) {
+           return res.status(400).json({
+             message: "Invalid email or password"
+            });
+        }
 
         const user=await User.findOne({email});
         if(!user){
-            return res.stATIS(404).json({
-                message:"User not found"
+            return res.status(401).json({
+                message:"Invalid email or password"
             });
         }
 
@@ -66,8 +87,13 @@ export const loginUser= async (req,res) => {
         );
         if(!isPasswordCorrect){
             return res.status(401).json({
-                message:"Invalid credentials"
+                message:"Please provide email and password"
             });
+        }
+        if (!process.env.JWT_SECRET) {
+          return res.status(500).json({
+             message: "Server configuration error"
+          });
         }
         const token =jwt.sign(
             {id:user._id},

@@ -3,18 +3,20 @@ import Event from "../models/Event.js";
 import mongoose from "mongoose";
 
 export const registerForEvent = async (req, res) => {
-   const session = await mongoose.startSession(); 
-   
+   let session;
    try{
    const {eventId}=req.params;
+    if (!mongoose.isValidObjectId(eventId)) {
+            return res.status(400).json({
+                message: "Invalid event ID"
+            });
+    }
+    session = await mongoose.startSession(); 
+   
 
    let registration;
    await session.withTransaction(async () => {
 
-       const event = await Event.findById(eventId).session(session);
-       if (!event) {
-         return ;
-       }
 
    const updatedEvent=await Event.findOneAndUpdate(
     {
@@ -63,15 +65,17 @@ return res.status(400).json({
  }catch (error){
     if (error.code ===11000){
         return res.status(409).json({
-            message:"You have already registered for this"
+            message:"You have already registered for this event"
         });
     }
-    res.status(500).json({
+    return res.status(500).json({
         message:"Error registering for event",
         error: error.message
     });
  }finally{
+    if(session){
     await session.endSession();
+    }
  }
 };
 
@@ -82,12 +86,12 @@ export const getMyRegistrations= async (req,res)=>{
             student:req.user._id
         }).populate("event");
 
-        res.status(200).json({
+        return res.status(200).json({
             count:registrations.length,
             registrations
         });
     } catch(error){
-        res.status(500).json({
+        return res.status(500).json({
             message:"Error fetching registrations",
             error:error.message
         });
@@ -96,10 +100,16 @@ export const getMyRegistrations= async (req,res)=>{
 
 
 export const cancelRegistration = async (req,res) => {
-    const session =await mongoose.startSession();
-    
+    let session;
     try{
         const { registrationId }=req.params;
+        if (!mongoose.isValidObjectId(registrationId)) {
+            return res.status(400).json({
+              message: "Invalid registration ID"
+            });
+        }
+        session =await mongoose.startSession();
+    
         let cancelled=false;
 
         await session.withTransaction(async() =>{
@@ -117,6 +127,10 @@ export const cancelRegistration = async (req,res) => {
                 { $inc:{ availableSeats:1} },
                 {session}
             );
+
+            if (!updatedEvent) {
+              throw new Error("Associated event not found");
+            }
 
             await registration.deleteOne({session});
 
@@ -139,7 +153,9 @@ export const cancelRegistration = async (req,res) => {
             error:error.message
         });
     } finally {
+        if(session){
         await session.endSession();
+        }
     }
     
 };

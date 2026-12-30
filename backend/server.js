@@ -15,7 +15,7 @@ const app=express();
 app.use(express.json());
 app.use("/api/events",eventRoutes);
 app.use("/api/auth",authRoutes);
-app.use("/api/registration",registrationRoutes);
+app.use("/api/registrations",registrationRoutes);
 const PORT=5000;
 
 
@@ -26,6 +26,10 @@ app.get("/",(req,res)=>{
 
 connectDB().then(()=>{
    app.listen(PORT,()=>{
- console.log(`Server is running on port ${PORT}`);
+     console.log(`Server is running on port ${PORT}`);
    });
-});
+})
+.catch((error) => {
+        console.error("Failed to connect to database:", error.message);
+        process.exit(1);
+ });
